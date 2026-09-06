@@ -1,0 +1,72 @@
+services:
+  app:
+    build: .
+    ports:
+      - "8000:8000"
+    env_file:
+      - .env
+    environment:
+      - PS_DYNAMODB_ENDPOINT_URL=http://localstack:4566
+      - PS_OPENSEARCH_HOST=http://opensearch:9200
+      # Dummy credentials - LocalStack accepts any value, but boto3 needs
+      # *something* configured or client creation complains.
+      - AWS_ACCESS_KEY_ID=test
+      - AWS_SECRET_ACCESS_KEY=test
+    depends_on:
+      localstack:
+        condition: service_healthy
+      opensearch:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 15s
+    volumes:
+      # Persists downloaded HF models (classifier + embedding model)
+      # across container restarts so they aren't re-fetched every time.
+      - hf-cache:/root/.cache/huggingface
+
+  localstack:
+    image: localstack/localstack:3.6
+    ports:
+      - "4566:4566"
+    environment:
+      - SERVICES=dynamodb
+      - DEFAULT_REGION=us-east-1
+    volumes:
+      - localstack-data:/var/lib/localstack
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:4566/_localstack/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+
+  opensearch:
+    image: opensearchproject/opensearch:2.15.0
+    ports:
+      - "9200:9200"
+    environment:
+      - discovery.type=single-node
+      # Required since OpenSearch 2.12+ even when the security plugin is
+      # disabled below - the container refuses to start at all without
+      # this being set. Only matters for this local container's initial
+      # setup; nothing in this project actually authenticates against it.
+      - OPENSEARCH_INITIAL_ADMIN_PASSWORD=PromptSentinel_2026!
+      - plugins.security.disabled=true
+      - "OPENSEARCH_JAVA_OPTS=-Xms512m -Xmx512m"
+    volumes:
+      - opensearch-data:/usr/share/opensearch/data
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:9200/_cluster/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+
+volumes:
+  localstack-data:
+  opensearch-data:
+  hf-cache:
