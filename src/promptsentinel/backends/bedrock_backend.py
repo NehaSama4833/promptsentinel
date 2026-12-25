@@ -3,8 +3,8 @@
 Uses the Converse API (bedrock-runtime), which works uniformly across
 Bedrock's supported model families instead of each model's own
 request/response shape. Requires real AWS credentials with Bedrock access
-configured in the environment (not something Claude's sandbox can
-exercise - test this on your own machine with your own AWS account).
+configured in the environment, so test this on your own machine with
+your own AWS account.
 """
 
 from __future__ import annotations

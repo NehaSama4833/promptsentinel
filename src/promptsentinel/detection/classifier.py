@@ -56,7 +56,7 @@ def load_default_classifier(model_id: str) -> PromptInjectionClassifier:
     """Loads the real HF model. Requires network access to huggingface.co,
     which is not available in every sandboxed/offline environment - call
     this once at app startup, not per-request, and expect it to need real
-    internet access (it's blocked in Claude's build sandbox, for instance)."""
+    internet access."""
     from transformers import pipeline
 
     hf_pipeline = pipeline(
